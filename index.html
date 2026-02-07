@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bruni Timer - Pomodoro Focus Timer</title>
+    <meta name="description" content="Stay focused with Bruni, your Pomodoro timer companion. Increase productivity with customizable focus sessions.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #e6f7ff 0%, #d6f0ff 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+        }
+        
+        body.dark-theme {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        /* Subtle geometric pattern background */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        .dark-theme .bg-pattern {
+            opacity: 0.05;
+        }
+        
+        .bg-pattern::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 25% 25%, #629cf7 2px, transparent 3px),
+                radial-gradient(circle at 75% 75%, #3b82f6 2px, transparent 3px);
+            background-size: 60px 60px;
+            animation: subtleMove 120s linear infinite;
+        }
+        
+        .dark-theme .bg-pattern::before {
+            background-image: 
+                radial-gradient(circle at 25% 25%, #94a3b8 2px, transparent 3px),
+                radial-gradient(circle at 75% 75%, #64748b 2px, transparent 3px);
+        }
+        
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 
+                0 15px 40px -10px rgba(98, 156, 247, 0.25),
+                0 0 0 1px rgba(98, 156, 247, 0.08);
+            position: relative;
+            z-index: 1;
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme .container {
+            background: #1e293b;
+            box-shadow: 
+                0 15px 40px -10px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(100, 116, 139, 0.2);
+        }
+        
+        header {
+            padding: 20px 25px;
+            text-align: center;
+            background: linear-gradient(135deg, #629cf7 0%, #3b82f6 100%);
+            position: relative;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+        
+        .dark-theme header {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+        }
+        
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20,40 Q40,20 60,40 Q40,60 20,40 Z' fill='rgba(255,255,255,0.05)'/%3E%3C/svg%3E");
+            opacity: 0.2;
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-lizard {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 
+                0 6px 20px rgba(0, 0, 0, 0.15),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            animation: gentleFloat 6s ease-in-out infinite;
+        }
+        
+        .dark-theme .logo-lizard {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .logo-lizard img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+        }
+        
+        .title-container {
+            text-align: left;
+        }
+        
+        .title-container h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 4px;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .title-container p {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .nav-button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        
+        .nav-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+        
+        .theme-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .theme-toggle i {
+            font-size: 1.1rem;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 450px;
+        }
+        
+        .left-section {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f8fbff 0%, #f0f7ff 100%);
+            border-right: 1px solid rgba(98, 156, 247, 0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme .left-section {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-right: 1px solid rgba(100, 116, 139, 0.2);
+        }
+        
+        .left-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20,30 Q30,20 40,30 Q50,40 40,45 Q30,50 20,45 Q10,40 20,30 Z' fill='rgba(98, 156, 247, 0.03)'/%3E%3C/svg%3E");
+            opacity: 0.3;
+        }
+        
+        .dark-theme .left-section::before {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20,30 Q30,20 40,30 Q50,40 40,45 Q30,50 20,45 Q10,40 20,30 Z' fill='rgba(100, 116, 139, 0.03)'/%3E%3C/svg%3E");
+        }
+        
+        .right-section {
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            transition: background 0.5s ease;
+        }
+        
+        .dark-theme .right-section {
+            background: #1e293b;
+        }
+        
+        /* Timer Page Styles */
+        .gif-frame {
+            width: 240px;
+            height: 240px;
+            border-radius: 16px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 
+                0 15px 30px -10px rgba(98, 156, 247, 0.2),
+                0 0 0 8px rgba(255, 255, 255, 1),
+                0 0 0 10px rgba(98, 156, 247, 0.08);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .dark-theme .gif-frame {
+            background: #334155;
+            box-shadow: 
+                0 15px 30px -10px rgba(0, 0, 0, 0.4),
+                0 0 0 8px #1e293b,
+                0 0 0 10px rgba(100, 116, 139, 0.2);
+        }
+        
+        .gif-frame:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 
+                0 20px 40px -15px rgba(98, 156, 247, 0.35),
+                0 0 0 8px rgba(255, 255, 255, 1),
+                0 0 0 10px rgba(98, 156, 247, 0.15);
+        }
+        
+        .dark-theme .gif-frame:hover {
+            box-shadow: 
+                0 20px 40px -15px rgba(0, 0, 0, 0.6),
+                0 0 0 8px #1e293b,
+                0 0 0 10px rgba(100, 116, 139, 0.3);
+        }
+        
+        .gif-frame::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            background: linear-gradient(45deg, #629cf7, #3b82f6, #10b981, #f59e0b);
+            border-radius: 20px;
+            z-index: -1;
+            animation: rotateBorder 12s linear infinite;
+            opacity: 0.3;
+            filter: blur(6px);
+        }
+        
+        .dark-theme .gif-frame::before {
+            background: linear-gradient(45deg, #94a3b8, #64748b, #10b981, #f59e0b);
+        }
+        
+        .gif-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        
+        .gif-slide {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #e6f0ff 0%, #d4e4ff 100%);
+        }
+        
+        .dark-theme .gif-slide {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+        }
+        
+        .gif-slide.active {
+            opacity: 1;
+        }
+        
+        .gif-slide img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        .gif-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .gif-btn {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(98, 156, 247, 0.3);
+            border: 2px solid rgba(98, 156, 247, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .dark-theme .gif-btn {
+            background: rgba(148, 163, 184, 0.3);
+            border: 2px solid rgba(148, 163, 184, 0.5);
+        }
+        
+        .gif-btn.active {
+            background: #629cf7;
+            transform: scale(1.2);
+        }
+        
+        .dark-theme .gif-btn.active {
+            background: #94a3b8;
+        }
+        
+        .lizard-message {
+            background: white;
+            padding: 14px 20px;
+            border-radius: 14px;
+            max-width: 280px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #475569;
+            box-shadow: 
+                0 10px 25px -6px rgba(98, 156, 247, 0.15),
+                0 4px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            z-index: 1;
+            border: 2px solid rgba(98, 156, 247, 0.15);
+            font-weight: 500;
+            line-height: 1.4;
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme .lizard-message {
+            background: #334155;
+            color: #e2e8f0;
+            box-shadow: 
+                0 10px 25px -6px rgba(0, 0, 0, 0.3),
+                0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(100, 116, 139, 0.3);
+        }
+        
+        .lizard-message::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 16px;
+            background: white;
+            transform: rotate(45deg);
+            border-top: 2px solid rgba(98, 156, 247, 0.15);
+            border-left: 2px solid rgba(98, 156, 247, 0.15);
+        }
+        
+        .dark-theme .lizard-message::before {
+            background: #334155;
+            border-top: 2px solid rgba(100, 116, 139, 0.3);
+            border-left: 2px solid rgba(100, 116, 139, 0.3);
+        }
+        
+        /* FIXED: Timer container now properly centered */
+        .timer-container {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .timer-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                inset 0 6px 20px rgba(98, 156, 247, 0.12),
+                0 15px 30px -10px rgba(98, 156, 247, 0.15),
+                0 0 0 8px white;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme .timer-circle {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            box-shadow: 
+                inset 0 6px 20px rgba(0, 0, 0, 0.3),
+                0 15px 30px -10px rgba(0, 0, 0, 0.4),
+                0 0 0 8px #1e293b;
+        }
+        
+        .timer-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(transparent 0deg, #629cf7 0deg);
+            opacity: 0.08;
+            transition: background 1s linear;
+            z-index: 0;
+        }
+        
+        .dark-theme .timer-progress {
+            background: conic-gradient(transparent 0deg, #94a3b8 0deg);
+        }
+        
+        .timer {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #1e293b;
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            position: relative;
+            z-index: 1;
+            transition: color 0.5s ease;
+        }
+        
+        .dark-theme .timer {
+            color: #f8fafc;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .timer-mode {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #629cf7;
+            padding: 12px 24px;
+            background: rgba(98, 156, 247, 0.1);
+            border-radius: 100px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 2px solid rgba(98, 156, 247, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme .timer-mode {
+            color: #94a3b8;
+            background: rgba(148, 163, 184, 0.1);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .work-mode {
+            background: rgba(98, 156, 247, 0.12);
+            color: #629cf7;
+            border-color: rgba(98, 156, 247, 0.25);
+        }
+        
+        .dark-theme .work-mode {
+            background: rgba(98, 156, 247, 0.15);
+            color: #93c5fd;
+            border-color: rgba(147, 197, 253, 0.3);
+        }
+        
+        .break-mode {
+            background: rgba(16, 185, 129, 0.12);
+            color: #10b981;
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+        
+        .dark-theme .break-mode {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            min-width: 140px;
+            justify-content: center;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.8s;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #629cf7 0%, #3b82f6 100%);
+            color: white;
+            box-shadow: 
+                0 8px 20px -6px rgba(98, 156, 247, 0.4),
+                0 4px 12px rgba(98, 156, 247, 0.25);
+        }
+        
+        .dark-theme .start-btn {
+            background: linear-gradient(135deg, #475569 0%, #334155 100%);
+            box-shadow: 
+                0 8px 20px -6px rgba(0, 0, 0, 0.5),
+                0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stop-btn {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #475569;
+            box-shadow: 
+                0 8px 20px -6px rgba(0, 0, 0, 0.1),
+                0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 2px solid #e2e8f0;
+        }
+        
+        .dark-theme .stop-btn {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            color: #cbd5e1;
+            box-shadow: 
+                0 8px 20px -6px rgba(0, 0, 0, 0.4),
+                0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 2px solid #475569;
+        }
+        
+        .btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 
+                0 12px 25px -8px rgba(98, 156, 247, 0.5),
+                0 6px 18px rgba(98, 156, 247, 0.3);
+        }
+        
+        .dark-theme .btn:hover {
+            box-shadow: 
+                0 12px 25px -8px rgba(0, 0, 0, 0.6),
+                0 6px 18px rgba(0, 0, 0, 0.4);
+        }
+        
+        .stop-btn:hover {
+            box-shadow: 
+                0 12px 25px -8px rgba(0, 0, 0, 0.15),
+                0 6px 18px rgba(0, 0, 0, 0.1);
+            border-color: #cbd5e1;
+        }
+        
+        .dark-theme .stop-btn:hover {
+            box-shadow: 
+                0 12px 25px -8px rgba(0, 0, 0, 0.6),
+                0 6px 18px rgba(0, 0, 0, 0.4);
+            border-color: #64748b;
+        }
+        
+        .btn:active {
+            transform: translateY(-2px);
+        }
+        
+        .time-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            align-items: center;
+        }
+        
+        .time-presets {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        
+        .time-preset {
+            width: 55px;
+            height: 55px;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 
+                0 6px 16px -4px rgba(0, 0, 0, 0.1),
+                0 3px 8px rgba(0, 0, 0, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .dark-theme .time-preset {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            box-shadow: 
+                0 6px 16px -4px rgba(0, 0, 0, 0.3),
+                0 3px 8px rgba(0, 0, 0, 0.2);
+            border: 2px solid rgba(71, 85, 105, 0.5);
+        }
+        
+        .time-preset::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 14px 14px 0 0;
+        }
+        
+        .preset-1::before { background: linear-gradient(90deg, #629cf7, #3b82f6); }
+        .preset-2::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .preset-3::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .preset-4::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+        
+        .time-preset:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 10px 22px -6px rgba(0, 0, 0, 0.2),
+                0 5px 14px rgba(0, 0, 0, 0.12);
+        }
+        
+        .dark-theme .time-preset:hover {
+            box-shadow: 
+                0 10px 22px -6px rgba(0, 0, 0, 0.5),
+                0 5px 14px rgba(0, 0, 0, 0.3);
+        }
+        
+        .time-preset-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-top: 4px;
+        }
+        
+        .dark-theme .time-preset-value {
+            color: #f8fafc;
+        }
+        
+        .time-preset-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 1px;
+        }
+        
+        .dark-theme .time-preset-label {
+            color: #cbd5e1;
+        }
+        
+        .custom-time {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 260px;
+        }
+        
+        .custom-time-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #475569;
+            text-align: center;
+        }
+        
+        .dark-theme .custom-time-label {
+            color: #cbd5e1;
+        }
+        
+        .custom-time-inputs {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .custom-time-input {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .custom-time-input label {
+            font-size: 0.8rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        
+        .dark-theme .custom-time-input label {
+            color: #94a3b8;
+        }
+        
+        .custom-time-input input {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1e293b;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .dark-theme .custom-time-input input {
+            background: #334155;
+            border: 2px solid #475569;
+            color: #f8fafc;
+        }
+        
+        .custom-time-input input:focus {
+            outline: none;
+            border-color: #629cf7;
+            box-shadow: 0 0 0 3px rgba(98, 156, 247, 0.1);
+        }
+        
+        .dark-theme .custom-time-input input:focus {
+            border-color: #94a3b8;
+            box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.1);
+        }
+        
+        .custom-time-btn {
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            color: white;
+            box-shadow: 
+                0 5px 15px -4px rgba(16, 185, 129, 0.3),
+                0 3px 8px rgba(16, 185, 129, 0.2);
+        }
+        
+        .dark-theme .custom-time-btn {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            box-shadow: 
+                0 5px 15px -4px rgba(5, 150, 105, 0.4),
+                0 3px 8px rgba(5, 150, 105, 0.3);
+        }
+        
+        .custom-time-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 8px 20px -5px rgba(16, 185, 129, 0.4),
+                0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+        
+        /* History Page Styles */
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+        
+        .dark-theme .stat-card {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(71, 85, 105, 0.5);
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+        
+        .dark-theme .stat-value {
+            color: #f8fafc;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+        
+        .dark-theme .stat-label {
+            color: #cbd5e1;
+        }
+        
+        .history-chart {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            flex: 1;
+            overflow-y: auto;
+            width: 100%;
+        }
+        
+        .dark-theme .history-chart {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(71, 85, 105, 0.5);
+        }
+        
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .dark-theme .chart-title {
+            color: #f8fafc;
+        }
+        
+        .history-days {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .day-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .dark-theme .day-row {
+            background: #334155;
+            border: 2px solid #475569;
+        }
+        
+        .day-name {
+            font-weight: 600;
+            color: #1e293b;
+            min-width: 70px;
+        }
+        
+        .dark-theme .day-name {
+            color: #f8fafc;
+        }
+        
+        .day-bar {
+            flex: 1;
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 15px;
+            position: relative;
+        }
+        
+        .dark-theme .day-bar {
+            background: #475569;
+        }
+        
+        .day-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #629cf7, #3b82f6);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .dark-theme .day-progress {
+            background: linear-gradient(90deg, #94a3b8, #64748b);
+        }
+        
+        .day-time {
+            font-weight: 600;
+            color: #64748b;
+            min-width: 70px;
+            text-align: right;
+            font-size: 0.9rem;
+        }
+        
+        .dark-theme .day-time {
+            color: #cbd5e1;
+        }
+        
+        .history-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            margin-top: 15px;
+        }
+        
+        .action-btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .export-btn {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+            color: white;
+        }
+        
+        .reset-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+            color: white;
+        }
+        
+        .back-btn {
+            background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px -5px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Spark animation */
+        .lizard-spark {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50,10 L60,40 L90,50 L60,60 L50,90 L40,60 L10,50 L40,40 Z' fill='%23f59e0b'/%3E%3C/svg%3E");
+            background-size: contain;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 2;
+            animation: sparklePulse 1.2s forwards;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 0.75rem;
+            color: #64748b;
+            background: rgba(248, 250, 252, 0.9);
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: all 0.5s ease;
+        }
+        
+        .dark-theme footer {
+            background: rgba(30, 41, 59, 0.9);
+            color: #94a3b8;
+            border-top: 1px solid rgba(100, 116, 139, 0.2);
+        }
+        
+        .footer-content {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .footer-logo {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #629cf7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .dark-theme .footer-logo {
+            background: #475569;
+        }
+        
+        .footer-logo img {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+        }
+        
+        .credits {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            margin-top: 6px;
+            line-height: 1.4;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0 10px;
+        }
+        
+        .dark-theme .credits {
+            color: #64748b;
+        }
+        
+        .credits a {
+            color: #629cf7;
+            text-decoration: none;
+            transition: color 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .dark-theme .credits a {
+            color: #93c5fd;
+        }
+        
+        .credits a:hover {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+        
+        .dark-theme .credits a:hover {
+            color: #60a5fa;
+        }
+        
+        /* Animations */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.02); }
+        }
+        
+        @keyframes subtleMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 120px 120px; }
+        }
+        
+        @keyframes rotateBorder {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes sparklePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+        
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .left-section {
+                border-right: none;
+                border-bottom: 1px solid rgba(98, 156, 247, 0.1);
+                min-height: 350px;
+            }
+            
+            .dark-theme .left-section {
+                border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .header-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .title-container h1 {
+                font-size: 1.8rem;
+            }
+            
+            .gif-frame {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .timer-container {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .timer {
+                font-size: 2.8rem;
+            }
+            
+            .history-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 500px) {
+            .container {
+                border-radius: 16px;
+            }
+            
+            header, .left-section, .right-section {
+                padding: 15px;
+            }
+            
+            .theme-toggle {
+                width: 35px;
+                height: 35px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 220px;
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            
+            .gif-frame {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .timer-container {
+                width: 180px;
+                height: 180px;
+            }
+            
+            .timer {
+                font-size: 2.5rem;
+            }
+            
+            .lizard-message {
+                padding: 12px 16px;
+                font-size: 0.9rem;
+                max-width: 240px;
+            }
+            
+            .time-presets {
+                gap: 10px;
+            }
+            
+            .time-preset {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .time-preset-value {
+                font-size: 1.1rem;
+            }
+            
+            .custom-time-inputs {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .custom-time-input {
+                width: 100%;
+            }
+            
+            .footer-content {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .credits {
+                font-size: 0.6rem;
+                padding: 0 8px;
+            }
+            
+            .history-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .action-btn {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Subtle geometric pattern background -->
+    <div class="bg-pattern"></div>
+    
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo-container">
+                    <div class="logo-lizard">
+                        <img src="https://static.wikia.nocookie.net/walt-disney-animation-studios/images/0/03/Bruni.png/revision/latest?cb=20231024200752" alt="Bruni Lizard Logo">
+                    </div>
+                    <div class="title-container">
+                        <h1>Bruni Timer</h1>
+                        <p>Your Pomodoro companion - Bruni</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <a href="#" class="nav-button" id="historyBtn">
+                        <i class="fas fa-chart-bar"></i> History
+                    </a>
+                    <div class="theme-toggle" id="themeToggle">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <!-- Left Section (GIF/Lizard Area) -->
+            <div class="left-section">
+                <!-- Timer Page Content -->
+                <div class="timer-left-content" id="timerLeftContent">
+                    <div class="gif-frame" id="gifFrame">
+                        <div class="gif-container">
+                            <!-- GIF 1: Fire lizard -->
+                            <div class="gif-slide active" id="gif1">
+                                <img src="https://media.giphy.com/media/fqad7etPf9C9qNm3wn/giphy.gif" alt="Fire Lizard GIF">
+                            </div>
+                            
+                            <!-- GIF 2: Jumping lizard -->
+                            <div class="gif-slide" id="gif2">
+                                <img src="https://c.tenor.com/JEzE2muaKLEAAAAi/jump-frozen2.gif" alt="Jumping Lizard GIF">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="gif-controls">
+                        <div class="gif-btn active" data-gif="1"></div>
+                        <div class="gif-btn" data-gif="2"></div>
+                    </div>
+                    
+                    <div class="lizard-message" id="lizardMessage">
+                        Hello! I'm your focus buddy! Ready to work together?
+                    </div>
+                </div>
+                
+                <!-- History Page Left Content -->
+                <div class="history-left-content" id="historyLeftContent" style="display: none;">
+                    <div class="history-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="todayTime">0h 0m</div>
+                            <div class="stat-label">Today's Focus</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="weekTime">0h 0m</div>
+                            <div class="stat-label">This Week</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalTime">0h 0m</div>
+                            <div class="stat-label">Total Focus</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Section (Timer/History Controls) -->
+            <div class="right-section">
+                <!-- Timer Page Content -->
+                <div class="timer-right-content" id="timerRightContent">
+                    <div class="timer-container">
+                        <div class="timer-circle">
+                            <div class="timer-progress" id="timerProgress"></div>
+                            <div class="timer" id="timer">25:00</div>
+                        </div>
+                    </div>
+                    
+                    <div class="timer-mode work-mode" id="modeIndicator">
+                        <i class="fas fa-clock"></i> Focus Time
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="btn start-btn" id="startBtn">
+                            <i class="fas fa-play"></i> Start
+                        </button>
+                        <button class="btn stop-btn" id="stopBtn">
+                            <i class="fas fa-stop"></i> Reset
+                        </button>
+                    </div>
+                    
+                    <div class="time-controls">
+                        <div class="time-presets">
+                            <div class="time-preset preset-1" data-time="25">
+                                <div class="time-preset-value">25</div>
+                                <div class="time-preset-label">Work</div>
+                            </div>
+                            <div class="time-preset preset-2" data-time="5">
+                                <div class="time-preset-value">5</div>
+                                <div class="time-preset-label">Break</div>
+                            </div>
+                            <div class="time-preset preset-3" data-time="15">
+                                <div class="time-preset-value">15</div>
+                                <div class="time-preset-label">Focus</div>
+                            </div>
+                            <div class="time-preset preset-4" data-time="10">
+                                <div class="time-preset-value">10</div>
+                                <div class="time-preset-label">Rest</div>
+                            </div>
+                        </div>
+                        
+                        <div class="custom-time">
+                            <div class="custom-time-label">
+                                Set Custom Time:
+                            </div>
+                            <div class="custom-time-inputs">
+                                <div class="custom-time-input">
+                                    <label for="customMinutes">Minutes</label>
+                                    <input type="number" id="customMinutes" min="1" max="60" value="25">
+                                </div>
+                                <div class="custom-time-input">
+                                    <label for="customSeconds">Seconds</label>
+                                    <input type="number" id="customSeconds" min="0" max="59" value="0">
+                                </div>
+                            </div>
+                            <button class="custom-time-btn" id="customTimeBtn">
+                                <i class="fas fa-hourglass-half"></i> Set Custom Time
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- History Page Right Content -->
+                <div class="history-right-content" id="historyRightContent" style="display: none;">
+                    <div class="history-chart">
+                        <div class="chart-title">Weekly Focus History</div>
+                        <div class="history-days" id="weeklyHistory">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <div class="history-actions">
+                        <button class="action-btn export-btn" id="exportBtn">
+                            <i class="fas fa-download"></i> Export Data
+                        </button>
+                        <button class="action-btn reset-btn" id="resetHistoryBtn">
+                            <i class="fas fa-trash"></i> Reset History
+                        </button>
+                        <button class="action-btn back-btn" id="backBtn">
+                            <i class="fas fa-arrow-left"></i> Back to Timer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <img src="https://static.wikia.nocookie.net/walt-disney-animation-studios/images/0/03/Bruni.png/revision/latest?cb=20231024200752" alt="Bruni Lizard">
+                </div>
+                <span id="footerText">Stay focused with Bruni • Pomodoro Timer</span>
+                <div class="footer-logo">
+                    <img src="https://static.wikia.nocookie.net/walt-disney-animation-studios/images/0/03/Bruni.png/revision/latest?cb=20231024200752" alt="Bruni Lizard">
+                </div>
+            </div>
+            
+            <div class="credits">
+                Lizard images courtesy of: 
+                <a href="https://giphy.com/stickers/disneystudios-frozen-2-frozen2-fqad7etPf9C9qNm3wn" target="_blank">GIPHY - Frozen 2 Fire Lizard Sticker</a> • 
+                <a href="https://tenor.com/view/jump-frozen2-cute-lizard-gif-17079579" target="_blank">Tenor - Jumping Frozen 2 Lizard GIF</a> • 
+                <a href="https://www.artofit.org/image-gallery/402157441734649914/frozen-2-love-sticker-by-walt-disney-studios/" target="_blank">ArtOfIt - Frozen 2 Love Sticker</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const timerDisplay = document.getElementById('timer');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const modeIndicator = document.getElementById('modeIndicator');
+            const gifFrame = document.getElementById('gifFrame');
+            const lizardMessage = document.getElementById('lizardMessage');
+            const timerProgress = document.getElementById('timerProgress');
+            const timePresets = document.querySelectorAll('.time-preset');
+            const customMinutes = document.getElementById('customMinutes');
+            const customSeconds = document.getElementById('customSeconds');
+            const customTimeBtn = document.getElementById('customTimeBtn');
+            const themeToggle = document.getElementById('themeToggle');
+            const footerText = document.getElementById('footerText');
+            const gifSlides = document.querySelectorAll('.gif-slide');
+            const gifButtons = document.querySelectorAll('.gif-btn');
+            const historyBtn = document.getElementById('historyBtn');
+            const backBtn = document.getElementById('backBtn');
+            
+            // Page content elements
+            const timerLeftContent = document.getElementById('timerLeftContent');
+            const historyLeftContent = document.getElementById('historyLeftContent');
+            const timerRightContent = document.getElementById('timerRightContent');
+            const historyRightContent = document.getElementById('historyRightContent');
+            
+            // History elements
+            const todayTime = document.getElementById('todayTime');
+            const weekTime = document.getElementById('weekTime');
+            const totalTime = document.getElementById('totalTime');
+            const weeklyHistory = document.getElementById('weeklyHistory');
+            const exportBtn = document.getElementById('exportBtn');
+            const resetHistoryBtn = document.getElementById('resetHistoryBtn');
+            
+            // Timer Variables
+            let timer;
+            let isRunning = false;
+            let isWorkSession = true;
+            let timeLeft = 25 * 60;
+            let totalTimeValue = 25 * 60;
+            let currentGif = 0;
+            let gifInterval;
+            let isDarkTheme = false;
+            
+            // History Variables
+            let focusHistory = {
+                totalSeconds: 0,
+                todaySeconds: 0,
+                weekData: {}
+            };
+            
+            // Days of the week
+            const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            
+            // Initialize from localStorage
+            function loadHistory() {
+                const saved = localStorage.getItem('bruniFocusHistory');
+                if (saved) {
+                    focusHistory = JSON.parse(saved);
+                } else {
+                    // Initialize with empty week data
+                    const today = new Date();
+                    for (let i = 0; i < 7; i++) {
+                        const date = new Date(today);
+                        date.setDate(date.getDate() - i);
+                        const dateStr = date.toISOString().split('T')[0];
+                        focusHistory.weekData[dateStr] = 0;
+                    }
+                }
+                updateHistoryDisplay();
+            }
+            
+            // Save to localStorage
+            function saveHistory() {
+                localStorage.setItem('bruniFocusHistory', JSON.stringify(focusHistory));
+            }
+            
+            // Add focus time
+            function addFocusTime(seconds) {
+                if (!isWorkSession) return; // Only count work sessions
+                
+                const today = new Date().toISOString().split('T')[0];
+                
+                // Update total
+                focusHistory.totalSeconds += seconds;
+                
+                // Update today
+                focusHistory.todaySeconds += seconds;
+                
+                // Update week data
+                if (!focusHistory.weekData[today]) {
+                    focusHistory.weekData[today] = 0;
+                }
+                focusHistory.weekData[today] += seconds;
+                
+                // Clean up old data (keep only last 30 days)
+                const thirtyDaysAgo = new Date();
+                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                
+                Object.keys(focusHistory.weekData).forEach(date => {
+                    const dateObj = new Date(date);
+                    if (dateObj < thirtyDaysAgo) {
+                        delete focusHistory.weekData[date];
+                    }
+                });
+                
+                saveHistory();
+                updateHistoryDisplay();
+            }
+            
+            // Update history display
+            function updateHistoryDisplay() {
+                // Format time
+                const formatTime = (seconds) => {
+                    const hours = Math.floor(seconds / 3600);
+                    const minutes = Math.floor((seconds % 3600) / 60);
+                    if (hours > 0) {
+                        return `${hours}h ${minutes}m`;
+                    } else {
+                        return `${minutes}m`;
+                    }
+                };
+                
+                // Update stats
+                todayTime.textContent = formatTime(focusHistory.todaySeconds);
+                
+                // Calculate week total
+                const weekTotal = Object.values(focusHistory.weekData).reduce((a, b) => a + b, 0);
+                weekTime.textContent = formatTime(weekTotal);
+                totalTime.textContent = formatTime(focusHistory.totalSeconds);
+                
+                // Update weekly chart
+                updateWeeklyChart();
+            }
+            
+            // Update weekly chart
+            function updateWeeklyChart() {
+                weeklyHistory.innerHTML = '';
+                
+                // Get last 7 days
+                const today = new Date();
+                const days = [];
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    const dateStr = date.toISOString().split('T')[0];
+                    const dayName = daysOfWeek[date.getDay()];
+                    const seconds = focusHistory.weekData[dateStr] || 0;
+                    
+                    days.push({ date: dateStr, name: dayName, seconds });
+                }
+                
+                // Find max for scaling
+                const maxSeconds = Math.max(...days.map(d => d.seconds), 1);
+                
+                // Create day rows
+                days.forEach(day => {
+                    const percentage = (day.seconds / maxSeconds) * 100;
+                    const hours = Math.floor(day.seconds / 3600);
+                    const minutes = Math.floor((day.seconds % 3600) / 60);
+                    
+                    const dayRow = document.createElement('div');
+                    dayRow.className = 'day-row';
+                    dayRow.innerHTML = `
+                        <div class="day-name">${day.name}</div>
+                        <div class="day-bar">
+                            <div class="day-progress" style="width: ${percentage}%"></div>
+                        </div>
+                        <div class="day-time">${hours > 0 ? `${hours}h ` : ''}${minutes}m</div>
+                    `;
+                    
+                    weeklyHistory.appendChild(dayRow);
+                });
+            }
+            
+            // Export data
+            function exportData() {
+                const dataStr = JSON.stringify(focusHistory, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = 'bruni-focus-history.json';
+                
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                linkElement.click();
+                
+                showNotification("Data exported successfully! 📊", "#10b981");
+            }
+            
+            // Reset history
+            function resetHistory() {
+                if (confirm("Are you sure you want to reset all history? This cannot be undone.")) {
+                    focusHistory = {
+                        totalSeconds: 0,
+                        todaySeconds: 0,
+                        weekData: {}
+                    };
+                    
+                    // Reinitialize week data
+                    const today = new Date();
+                    for (let i = 0; i < 7; i++) {
+                        const date = new Date(today);
+                        date.setDate(date.getDate() - i);
+                        const dateStr = date.toISOString().split('T')[0];
+                        focusHistory.weekData[dateStr] = 0;
+                    }
+                    
+                    saveHistory();
+                    updateHistoryDisplay();
+                    showNotification("History reset successfully! 🗑️", "#ef4444");
+                }
+            }
+            
+            // Switch to history page
+            function showHistoryPage() {
+                timerLeftContent.style.display = 'none';
+                historyLeftContent.style.display = 'block';
+                timerRightContent.style.display = 'none';
+                historyRightContent.style.display = 'block';
+                updateHistoryDisplay();
+            }
+            
+            // Switch to timer page
+            function showTimerPage() {
+                timerLeftContent.style.display = 'block';
+                historyLeftContent.style.display = 'none';
+                timerRightContent.style.display = 'block';
+                historyRightContent.style.display = 'none';
+            }
+            
+            // Page navigation
+            historyBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                showHistoryPage();
+            });
+            
+            backBtn.addEventListener('click', function() {
+                showTimerPage();
+            });
+            
+            // Theme toggle
+            themeToggle.addEventListener('click', function() {
+                isDarkTheme = !isDarkTheme;
+                document.body.classList.toggle('dark-theme', isDarkTheme);
+                
+                const icon = themeToggle.querySelector('i');
+                if (isDarkTheme) {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                    footerText.textContent = 'Stay focused with Bruni • Pomodoro Timer';
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                    footerText.textContent = 'Stay focused with Bruni • Pomodoro Timer';
+                }
+                
+                // Create spark effect
+                createLizardSpark();
+            });
+            
+            // Start GIF slideshow
+            function startGifSlideshow() {
+                clearInterval(gifInterval);
+                gifInterval = setInterval(() => {
+                    currentGif = (currentGif + 1) % gifSlides.length;
+                    changeGif(currentGif);
+                }, 5000);
+            }
+            
+            // Change GIF manually
+            function changeGif(index) {
+                gifSlides.forEach((slide, i) => {
+                    slide.classList.toggle('active', i === index);
+                });
+                
+                gifButtons.forEach((btn, i) => {
+                    btn.classList.toggle('active', i === index);
+                });
+                
+                currentGif = index;
+            }
+            
+            // Lizard messages
+            const lizardMessages = {
+                workStart: [
+                    "Ready to focus! Let's do this! 🔥",
+                    "Time to get things done together!",
+                    "Focus mode activated! Let's work!",
+                    "We've got this! Ready, set, focus! 💪"
+                ],
+                workRunning: [
+                    "You're doing amazing! Keep going!",
+                    "Staying focused like a pro!",
+                    "Productivity level: MAXIMUM!",
+                    "Look at you go! So productive! ✨"
+                ],
+                breakStart: [
+                    "Break time! Well deserved! 🎉",
+                    "Time to relax and recharge! ☕",
+                    "Perfect moment for a quick break!",
+                    "Let's take a breather together!"
+                ],
+                breakRunning: [
+                    "Enjoy this moment of calm! 😌",
+                    "Breathing in, breathing out...",
+                    "Recharging for more awesomeness!",
+                    "Stretch those legs! You earned it!"
+                ],
+                paused: [
+                    "Taking a little pause? No worries!",
+                    "Paused! I'll be right here waiting!",
+                    "Ready when you are!",
+                    "All set to continue?"
+                ],
+                finished: [
+                    "Amazing work! You nailed it! 🎯",
+                    "Task complete! So proud of you!",
+                    "Another productive session done! 📚",
+                    "You're on fire! Great job! 🔥"
+                ]
+            };
+            
+            // Update the timer display
+            function updateDisplay() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update progress ring
+                const progress = 360 - (timeLeft / totalTimeValue * 360);
+                timerProgress.style.background = `conic-gradient(transparent 0deg, ${isWorkSession ? (isDarkTheme ? '#94a3b8' : '#629cf7') : '#10b981'} ${progress}deg, transparent ${progress}deg)`;
+                
+                // Switch GIF based on timer state
+                if (isRunning) {
+                    if (isWorkSession) {
+                        changeGif(0);
+                    } else {
+                        changeGif(1);
+                    }
+                }
+            }
+            
+            // Create lizard spark animation
+            function createLizardSpark() {
+                const spark = document.createElement('div');
+                spark.className = 'lizard-spark';
+                spark.style.left = `${Math.random() * 70 + 15}%`;
+                spark.style.top = `${Math.random() * 70 + 15}%`;
+                
+                gifFrame.appendChild(spark);
+                
+                setTimeout(() => {
+                    spark.remove();
+                }, 1200);
+            }
+            
+            // Update lizard animation and message
+            function updateLizard(state) {
+                let messages;
+                
+                switch(state) {
+                    case 'workStart':
+                        messages = lizardMessages.workStart;
+                        gifFrame.style.boxShadow = isDarkTheme ? 
+                            '0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 0 8px #1e293b, 0 0 0 10px rgba(100, 116, 139, 0.3)' :
+                            '0 20px 40px -15px rgba(98, 156, 247, 0.35), 0 0 0 8px rgba(255, 255, 255, 1), 0 0 0 10px rgba(98, 156, 247, 0.15)';
+                        lizardMessage.style.borderColor = isDarkTheme ? 'rgba(100, 116, 139, 0.3)' : 'rgba(98, 156, 247, 0.25)';
+                        changeGif(0);
+                        break;
+                    case 'workRunning':
+                        messages = lizardMessages.workRunning;
+                        break;
+                    case 'breakStart':
+                        messages = lizardMessages.breakStart;
+                        gifFrame.style.boxShadow = isDarkTheme ?
+                            '0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 0 8px #1e293b, 0 0 0 10px rgba(16, 185, 129, 0.3)' :
+                            '0 20px 40px -15px rgba(16, 185, 129, 0.35), 0 0 0 8px rgba(255, 255, 255, 1), 0 0 0 10px rgba(16, 185, 129, 0.15)';
+                        lizardMessage.style.borderColor = isDarkTheme ? 'rgba(16, 185, 129, 0.3)' : 'rgba(16, 185, 129, 0.25)';
+                        changeGif(1);
+                        break;
+                    case 'breakRunning':
+                        messages = lizardMessages.breakRunning;
+                        break;
+                    case 'paused':
+                        messages = lizardMessages.paused;
+                        gifFrame.style.boxShadow = isDarkTheme ?
+                            '0 15px 30px -10px rgba(0, 0, 0, 0.4), 0 0 0 8px #1e293b, 0 0 0 10px rgba(100, 116, 139, 0.2)' :
+                            '0 15px 30px -10px rgba(100, 116, 139, 0.2), 0 0 0 8px rgba(255, 255, 255, 1), 0 0 0 10px rgba(100, 116, 139, 0.08)';
+                        lizardMessage.style.borderColor = isDarkTheme ? 'rgba(100, 116, 139, 0.2)' : 'rgba(100, 116, 139, 0.15)';
+                        break;
+                    case 'finished':
+                        messages = lizardMessages.finished;
+                        gifFrame.style.boxShadow = isDarkTheme ?
+                            '0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 0 8px #1e293b, 0 0 0 10px rgba(245, 158, 11, 0.3)' :
+                            '0 20px 40px -15px rgba(245, 158, 11, 0.35), 0 0 0 8px rgba(255, 255, 255, 1), 0 0 0 10px rgba(245, 158, 11, 0.15)';
+                        lizardMessage.style.borderColor = isDarkTheme ? 'rgba(245, 158, 11, 0.3)' : 'rgba(245, 158, 11, 0.25)';
+                        break;
+                }
+                
+                const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+                lizardMessage.textContent = randomMessage;
+                
+                if ((state === 'workStart' || state === 'workRunning') && Math.random() > 0.7) {
+                    setTimeout(createLizardSpark, 300);
+                }
+            }
+            
+            // Start the timer
+            function startTimer() {
+                if (isRunning) {
+                    clearInterval(timer);
+                    isRunning = false;
+                    startBtn.innerHTML = '<i class="fas fa-play"></i> Resume';
+                    updateLizard('paused');
+                    startGifSlideshow();
+                } else {
+                    isRunning = true;
+                    startBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                    
+                    if (isWorkSession) {
+                        updateLizard('workRunning');
+                        modeIndicator.innerHTML = '<i class="fas fa-fire"></i> Focus Time';
+                        modeIndicator.className = 'timer-mode work-mode';
+                    } else {
+                        updateLizard('breakRunning');
+                        modeIndicator.innerHTML = '<i class="fas fa-coffee"></i> Break Time';
+                        modeIndicator.className = 'timer-mode break-mode';
+                    }
+                    
+                    timer = setInterval(() => {
+                        timeLeft--;
+                        updateDisplay();
+                        
+                        if (isRunning && isWorkSession && Math.random() > 0.98) {
+                            createLizardSpark();
+                        }
+                        
+                        if (timeLeft <= 0) {
+                            clearInterval(timer);
+                            isRunning = false;
+                            startBtn.innerHTML = '<i class="fas fa-play"></i> Start';
+                            
+                            // Add to history when work session completes
+                            if (isWorkSession) {
+                                const sessionTime = totalTimeValue - timeLeft;
+                                addFocusTime(sessionTime);
+                            }
+                            
+                            for (let i = 0; i < 6; i++) {
+                                setTimeout(() => createLizardSpark(), i * 120);
+                            }
+                            
+                            if (isWorkSession) {
+                                isWorkSession = false;
+                                timeLeft = 5 * 60;
+                                totalTimeValue = 5 * 60;
+                                updateLizard('breakStart');
+                                modeIndicator.innerHTML = '<i class="fas fa-star"></i> Break Time';
+                                modeIndicator.className = 'timer-mode break-mode';
+                                showNotification("Break time! Perfect time to stretch! 🦎", "#10b981");
+                            } else {
+                                isWorkSession = true;
+                                timeLeft = 25 * 60;
+                                totalTimeValue = 25 * 60;
+                                updateLizard('workStart');
+                                modeIndicator.innerHTML = '<i class="fas fa-bolt"></i> Focus Time';
+                                modeIndicator.className = 'timer-mode work-mode';
+                                showNotification("Back to work! Let's focus! 🚀", isDarkTheme ? "#94a3b8" : "#629cf7");
+                            }
+                            
+                            updateDisplay();
+                        }
+                        
+                        if (Math.random() > 0.995) {
+                            if (isWorkSession) {
+                                updateLizard('workRunning');
+                            } else {
+                                updateLizard('breakRunning');
+                            }
+                        }
+                    }, 1000);
+                    
+                    clearInterval(gifInterval);
+                }
+            }
+            
+            // Stop/reset the timer
+            function stopTimer() {
+                clearInterval(timer);
+                isRunning = false;
+                startBtn.innerHTML = '<i class="fas fa-play"></i> Start';
+                
+                if (!isWorkSession) {
+                    isWorkSession = true;
+                    timeLeft = 25 * 60;
+                    totalTimeValue = 25 * 60;
+                    updateLizard('workStart');
+                    modeIndicator.innerHTML = '<i class="fas fa-bolt"></i> Focus Time';
+                    modeIndicator.className = 'timer-mode work-mode';
+                } else {
+                    timeLeft = 25 * 60;
+                    totalTimeValue = 25 * 60;
+                    updateLizard('workStart');
+                }
+                
+                updateDisplay();
+                showNotification("Timer reset! Ready for a fresh start! 🦎", isDarkTheme ? "#94a3b8" : "#8b5cf6");
+                startGifSlideshow();
+            }
+            
+            // Show notification
+            function showNotification(message, color) {
+                const notification = document.createElement('div');
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 15px;
+                    right: 15px;
+                    background: ${isDarkTheme ? '#1e293b' : 'white'};
+                    color: ${isDarkTheme ? '#f8fafc' : '#1e293b'};
+                    padding: 12px 20px;
+                    border-radius: 14px;
+                    box-shadow: 0 12px 30px -10px rgba(0,0,0,${isDarkTheme ? '0.5' : '0.2'});
+                    z-index: 1000;
+                    font-weight: 600;
+                    border-left: 5px solid ${color};
+                    transform: translateX(150%);
+                    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+                    max-width: 260px;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    font-size: 0.9rem;
+                `;
+                notification.innerHTML = `<div style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${color};">
+                    <img src="https://static.wikia.nocookie.net/walt-disney-animation-studios/images/0/03/Bruni.png/revision/latest?cb=20231024200752" style="width: 16px; height: 16px; object-fit: contain;" alt="Lizard">
+                </div>
+                <span>${message}</span>`;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(0)';
+                }, 10);
+                
+                setTimeout(() => {
+                    notification.style.transform = 'translateX(150%)';
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 500);
+                }, 3000);
+            }
+            
+            // Time preset click event
+            timePresets.forEach(preset => {
+                preset.addEventListener('click', function() {
+                    const minutes = parseInt(this.getAttribute('data-time'));
+                    timeLeft = minutes * 60;
+                    totalTimeValue = minutes * 60;
+                    
+                    this.style.transform = 'translateY(-5px) scale(1.05)';
+                    setTimeout(() => {
+                        this.style.transform = '';
+                    }, 400);
+                    
+                    createLizardSpark();
+                    
+                    if (minutes >= 15) {
+                        isWorkSession = true;
+                        isRunning = false;
+                        startBtn.innerHTML = '<i class="fas fa-play"></i> Start';
+                        updateLizard('workStart');
+                        modeIndicator.innerHTML = `<i class="fas fa-bolt"></i> ${minutes} min Focus`;
+                        modeIndicator.className = 'timer-mode work-mode';
+                    } else {
+                        isWorkSession = false;
+                        isRunning = false;
+                        startBtn.innerHTML = '<i class="fas fa-play"></i> Start Break';
+                        updateLizard('breakStart');
+                        modeIndicator.innerHTML = `<i class="fas fa-coffee"></i> ${minutes} min Break`;
+                        modeIndicator.className = 'timer-mode break-mode';
+                    }
+                    
+                    updateDisplay();
+                    showNotification(`Timer set to ${minutes} minutes!`, "#f59e0b");
+                });
+            });
+            
+            // Custom time button click event
+            customTimeBtn.addEventListener('click', function() {
+                let minutes = parseInt(customMinutes.value) || 25;
+                let seconds = parseInt(customSeconds.value) || 0;
+                
+                // Validate inputs
+                if (minutes < 1) minutes = 1;
+                if (minutes > 60) minutes = 60;
+                if (seconds < 0) seconds = 0;
+                if (seconds > 59) seconds = 59;
+                
+                timeLeft = (minutes * 60) + seconds;
+                totalTimeValue = timeLeft;
+                
+                this.style.transform = 'translateY(-3px)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 300);
+                
+                createLizardSpark();
+                
+                isWorkSession = true;
+                isRunning = false;
+                startBtn.innerHTML = '<i class="fas fa-play"></i> Start';
+                updateLizard('workStart');
+                
+                const timeDisplay = seconds > 0 ? `${minutes}:${seconds.toString().padStart(2, '0')}` : `${minutes}`;
+                modeIndicator.innerHTML = `<i class="fas fa-bolt"></i> Custom: ${timeDisplay} min`;
+                modeIndicator.className = 'timer-mode work-mode';
+                
+                updateDisplay();
+                showNotification(`Custom time set to ${minutes}:${seconds.toString().padStart(2, '0')}!`, "#f59e0b");
+            });
+            
+            // GIF frame click event
+            gifFrame.addEventListener('click', function() {
+                createLizardSpark();
+                
+                if (isRunning) {
+                    if (isWorkSession) {
+                        updateLizard('workRunning');
+                    } else {
+                        updateLizard('breakRunning');
+                    }
+                } else {
+                    updateLizard('paused');
+                }
+                
+                showNotification("Hello! Thanks for checking on me! 👋", isDarkTheme ? "#94a3b8" : "#629cf7");
+            });
+            
+            // GIF button click events
+            gifButtons.forEach((btn, index) => {
+                btn.addEventListener('click', function() {
+                    changeGif(index);
+                    createLizardSpark();
+                });
+            });
+            
+            // History button events
+            exportBtn.addEventListener('click', exportData);
+            resetHistoryBtn.addEventListener('click', resetHistory);
+            
+            // Event listeners
+            startBtn.addEventListener('click', startTimer);
+            stopBtn.addEventListener('click', stopTimer);
+            
+            // Initialize
+            loadHistory();
+            updateDisplay();
+            updateLizard('workStart');
+            startGifSlideshow();
+            
+            // Initial welcome message
+            setTimeout(() => {
+                showNotification("Welcome to Bruni Timer! Track your focus history! 🦎", isDarkTheme ? "#94a3b8" : "#629cf7");
+            }, 1000);
+            
+            // Reset today's counter if it's a new day
+            function checkNewDay() {
+                const today = new Date().toISOString().split('T')[0];
+                const lastSaved = localStorage.getItem('bruniLastDate');
+                
+                if (lastSaved !== today) {
+                    focusHistory.todaySeconds = 0;
+                    saveHistory();
+                    localStorage.setItem('bruniLastDate', today);
+                    updateHistoryDisplay();
+                }
+            }
+            
+            // Check for new day on load
+            checkNewDay();
+            
+            // Also check periodically (every hour)
+            setInterval(checkNewDay, 60 * 60 * 1000);
+        });
+    </script>
+</body>
+</html>
